@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=humidity_mid" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            color: white;
+        }
+    
+        body {
+            font-family: 'Arial', sans-serif;
+            background: url('image/a.jpg') no-repeat center center fixed;
+            background-size: cover;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: white;
+        }
+        body::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);  
+            z-index: -1;  
+        }
+        .main {
+            width: 100%;
+            max-width: 600px;
+            background-color: rgba(0, 0, 0, 0.7);  
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            padding: 20px;
+            text-align: center;
+            margin: 20px;
+        }
+        .search {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+    
+        .search input {
+            width: 70%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            background-color: rgba(255, 255, 255, 0.3);  
+            color: white;
+        }
+    
+        .search button {
+            padding: 10px 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-left: 10px;
+        }
+    
+        .search button:hover {
+            background-color: #45a049;
+        }
+    
+        .error {
+            font-size: 16px;
+            margin-top: 10px;
+            color: red;
+        }
+    
+        .location-date {
+            margin-bottom: 20px;
+        }
+    
+        .city {
+            font-size: 24px;
+            font-weight: bold;
+        }
+    
+        .date {
+            font-size: 18px;
+            color: #bbb; 
+        }
+    
+        .weather-info {
+            margin-bottom: 20px;
+        }
+    
+        .weather-img {
+            width: 100px;
+            height: 100px;
+            margin: 10px 0;
+        }
+    
+        .temp {
+            font-size: 48px;
+            font-weight: bold;
+            color: #fff;
+        }
+    
+        .weather-main {
+            font-size: 22px;
+            font-weight: 600;
+            color: #fff;
+        }
+    
+        .weather-second {
+            font-size: 18px;
+            color: #bbb; 
+        }
+    
+        .summary-info {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+        }
+    
+        .humidity-pressure,
+        .wind-info {
+            text-align: center;
+        }
+    
+        .humidity-pressure .logo,
+        .wind-info .logo {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+    
+        .humidity-pressure h4,
+        .wind-info h4 {
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            margin-top: 10px;
+        }
+    
+        .humidity-pressure p,
+        .wind-info p {
+            font-size: 16px;
+            color: #bbb; 
+        }
+    
+        @media (max-width: 600px) {
+            .main {
+                padding: 15px;
+                width: 100%;
+            }
+    
+            .search input {
+                width: 60%;
+            }
+    
+            .summary-info {
+                flex-direction: column;
+                align-items: center;
+            }
+    
+            .humidity-pressure,
+            .wind-info {
+                margin-bottom: 20px;
+            }
+        }
+    </style>    
+</head>
+<body>
+<div class="main">
+    <section>
+        <div class="search"> 
+            <input type="text" placeholder="Enter city name" spellcheck="false">
+            <button>Search</button>
+        </div>
+        <div class="location-date">
+            <h5 class="city"></h5>
+            <h5 class="date"></h5>
+        </div>
+        <div class="weather-info">
+            <img src="" alt="Weather Icon" class="weather-img">
+            <h2 class="temp"></h2>
+            <h2 class="weather-main"></h2>
+            <h2 class="weather-second"></h2>
+        </div>
+    </section>
+    <section class="summary-info">
+        <div class="humidity-pressure">
+            <div class="logo">
+                <i class='bx bxs-droplet-half'></i>
+            </div>
+            <h4>Humidity</h4>
+            <p class="humidity"></p>
+            <br>
+            <i class='bx bx-bar-chart'></i>
+            <h4>Pressure</h4>
+            <p class="pressure"></p>
+        </div>
+        <div class="wind-info">
+            <i class='bx bxl-tailwind-css'></i>
+            <h4>Wind speed / direction</h4>
+            <p class="speed"></p>
+            <p class="direction"></p>
+        </div>
+    </section>
+    <div class="error">City not found!</div>
+</div>
+ <script>
+const apikey = "8c4fe80da85e18c08ccbc2ffda011139";
+const apiUrl = "https://api.openweathermap.org/data/2.5/weather?&units=metric&q=";
+
+const searchBox = document.querySelector(".search input");
+const searchBtn = document.querySelector(".search button");
+
+async function checkWeather(city) {
+    // Check localStorage cache first
+    const cached = localStorage.getItem(city);
+    if (cached) {
+        console.log("Using cached data for", city);
+        displayWeather(JSON.parse(cached));
+        return;
+    }
+
+    try {
+        const response = await fetch(apiUrl + city + `&appid=${apikey}`);
+
+        if (response.status === 404) {
+            document.querySelector(".error").style.display = "block";
+            document.querySelector(".weather-info").style.display = "none";
+            return;
+        }
+
+        const data = await response.json();
+        // Cache data in localStorage
+        localStorage.setItem(city, JSON.stringify(data));
+        console.log("Fetched and cached:", data);
+
+        displayWeather(data);
+
+    } catch (err) {
+        console.error(err);
+        document.querySelector(".error").style.display = "block";
+    }
+}
+
+function displayWeather(data) {
+    document.querySelector(".city").innerHTML = data.name;
+    document.querySelector(".temp").innerHTML = Math.round(data.main.temp) + "°C";
+    document.querySelector(".weather-main").innerHTML = data.weather[0].main;
+    document.querySelector(".weather-second").innerHTML = data.weather[0].description;
+    document.querySelector(".humidity").innerHTML = data.main.humidity + "%";
+    document.querySelector(".pressure").innerHTML = data.main.pressure + " hPa";
+    document.querySelector(".speed").innerHTML = data.wind.speed + " m/s";
+    document.querySelector(".direction").innerHTML = data.wind.deg + "°";
+
+    const iconCode = data.weather[0].icon;
+    document.querySelector(".weather-img").src = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+
+    const timezoneOffset = data.timezone * 1000;
+    const localDate = new Date((data.dt + (timezoneOffset / 1000)) * 1000);
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    document.querySelector(".date").innerHTML = localDate.toLocaleDateString("en-US", options);
+
+    document.querySelector(".error").style.display = "none";
+    document.querySelector(".weather-info").style.display = "block";
+}
+
+// Event listeners
+searchBtn.addEventListener("click", () => {
+    const city = searchBox.value.trim();
+    if (city) {
+        checkWeather(city);
+        searchBox.value = "";
+    }
+});
+
+searchBox.addEventListener("keypress", e => {
+    if (e.key === 'Enter') {
+        const city = searchBox.value.trim();
+        if (city) {
+            checkWeather(city);
+            searchBox.value = "";
+        }
+    }
+});
+
+// Load default city
+checkWeather("Manchester");
+</script>
+
+    
+
+</body>
+</html>
